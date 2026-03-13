@@ -1,0 +1,58 @@
+#!/bin/bash
+#
+# Copyright (C) 2026 Keith Gardner, aSolution.company
+# Website: https://asolution.company/
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# log
+# Append a dated hours entry to a project log file (~/<logname>.log).
+# Use -d before a line item description; remaining args are the description.
+# Usage: ./log <hours> [logname] [-d description...]
+# Example: ./log 8
+# Example: ./log 6 myproject
+# Example: ./log 8 -d worked on API
+# Example: ./log 4 myproject -d code review and fixes
+#
+set -e
+
+if [[ -z "${1:-}" ]]; then
+    echo "Must include hours as first parameter."
+    exit 1
+fi
+
+hours="$1"
+shift
+logname="default"
+description=""
+
+while [[ $# -gt 0 ]]; do
+    if [[ $1 == "-d" ]]; then
+        shift
+        description="$*"
+        break
+    else
+        logname="$1"
+        shift
+    fi
+done
+
+file="${HOME}/${logname}.log"
+msg="[$(date '+%a, %b %d, %Y')] $hours"
+if [[ -n "$description" ]]; then
+    msg="$msg	$description"
+fi
+echo "$msg" >> "$file"
+
+echo "Added $msg to $file"

@@ -1,0 +1,78 @@
+#!/bin/bash
+#
+# Copyright (C) 2026 Keith Gardner, aSolution.company
+# Website: https://asolution.company/
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# sum
+# Sum hours from a project log file (~/<logname>.log). Always prints date range and total.
+# With -d, also print each line (hours and description). With -r, rotate the log after output.
+# Usage: ./sum [logname] [-d] [-r]
+# Example: ./sum
+# Example: ./sum myproject
+# Example: ./sum myproject -d
+# Example: ./sum myproject -r
+#
+set -e
+
+file="${HOME}/default.log"
+show_description=""
+rotate=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -d) show_description=1; shift ;;
+        -r) rotate=1; shift ;;
+        *)  file="${HOME}/${1}.log"; shift ;;
+    esac
+done
+
+if [[ ! -f "$file" ]]; then
+    echo "File $file not found."
+    exit 1
+fi
+
+# Always print date range and total; with -d also print each line (hours and description).
+awk -v show_desc="$show_description" -F'] ' '
+    NF >= 2 {
+        date = substr($1, 2)
+        if (first_date == "") first_date = date
+        last_date = date
+        n = split($2, a, "\t")
+        hrs = a[1] + 0
+        sum += hrs
+        if (show_desc) {
+            desc = (n > 1) ? a[2] : ""
+            lines[++nr] = hrs "\t" desc
+        }
+    }
+    END {
+        if (first_date != "") print "Date range: " first_date " - " last_date
+        if (show_desc && nr > 0) {
+            print ""
+            for (i = 1; i <= nr; i++) print lines[i]
+        }
+        print ""
+        printf "Total: %s\n", sum+0
+    }
+' "$file"
+
+if [[ -n "$rotate" ]]; then
+    logname=$(basename "$file" .log)
+    archive="${HOME}/$(date +%Y-%m-%d)-${logname}.log"
+    mv "$file" "$archive"
+    echo ""
+    echo "Log file rotated: $archive"
+fi
